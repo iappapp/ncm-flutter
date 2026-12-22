@@ -1,51 +1,95 @@
 # NCM 解封台
 
-网易云音乐 `.ncm` 加密文件的**纯前端**解密工具，提取自 [ncm.worthsee.com](https://ncm.worthsee.com/) 的前端逻辑并重写为可读的原生 JS。转换全程在浏览器内存中完成，不联网、不上传。
+网易云音乐 `.ncm` 加密文件的**纯本地**解密工具，Flutter 应用，支持 **macOS / Windows / Chrome Web**。
+解密核心用纯 Dart 重写（AES / keybox / ID3 / FLAC / ZIP 全部自带，无第三方加密依赖），
+文件不会离开这台电脑。
 
-## 文件
+> 项目最初的纯 HTML/JS 版本（`index.html` + `ncm-decrypt.js`）保留在仓库根目录作为参考实现，
+> Flutter 版的核心逻辑与它逐位一致（见 `test/` 的对拍测试）。
 
-| 文件 | 说明 |
-| --- | --- |
-| `index.html` | 转换页面（UI + 交互逻辑，单文件） |
-| `ncm-decrypt.js` | 解密核心库（NCM 解析 / AES / keybox / 标签写回 / ZIP 打包），无任何依赖 |
+## 运行
 
-## 使用
+需要 Flutter 3.44.8（Dart 3.12.2）。项目用 FVM 管理 SDK 版本（`.fvmrc`）。
 
-直接用浏览器（Chrome / Edge / Safari / Firefox）打开 `index.html` 即可，无需服务器、无需构建。
+```bash
+fvm flutter pub get
 
-1. 点击或把 `.ncm` 文件拖进投放区（支持多选）
-2. 每个文件会解出为 **MP3 或 FLAC**（自动识别），并写回歌名 / 歌手 / 专辑 / 封面
-3. 行内可直接试听、单个下载
-4. 「下载全部」逐个下载；「打包成 ZIP」在浏览器里打一个 zip 一次性下载
+# macOS
+fvm flutter run -d macos
+fvm flutter build macos
 
-## 提取出的功能
+# Windows
+fvm flutter run -d windows
+fvm flutter build windows
 
-原站 `script.js` + `decrypt.js`（1.1MB 混淆 bundle）里实际用到的 NCM 能力，已全部用原生 JS 重新实现：
-
-- **NCM 容器解析**：`CTENFDAM` 魔数 → RC4 密钥区（AES-128-ECB + XOR 0x64）→ 元数据区（XOR 0x63 → base64 → AES-128-ECB → `dj:{json}` / `{json}`，兼容 `mainMusic` 包装）→ 跳过封面头 → 音频区
-- **音频解密**：由 RC4 密钥经 KSA 洗牌 + 重排生成 256 字节 keybox，音频第 i 字节 `^ keybox[i & 0xff]`
-- **AES-128-ECB 解密**：WebCrypto 不支持 ECB，所以内置了一个精简 AES 实现（用原站写死的两把密钥）
-- **格式识别**：`fLaC` → FLAC，`ID3` / `0xFFEx` → MP3，另兼容 Ogg / WAV；元数据里没有 format 字段时按魔数兜底
-- **标签写回**：MP3 写 ID3v2.3（TIT2/TPE1/TALB，UTF-16LE，带 APIC 封面帧）；FLAC 改写 VORBIS_COMMENT 块（TITLE/ARTIST/ALBUM，保留其他注释），有封面时写 PICTURE 块
-- **封面**：按元数据里的 `albumPic` 去拉取（自动 `https→`、`?param=500y500`，5 秒超时），失败静默跳过——与原站行为一致
-- **界面**：拖放/点选批量转换、顺序队列、行内试听、单个下载、下载全部
-- **ZIP 打包**：原站用 JSZip，这里用了一个约 80 行的 store-only ZIP 生成器（音频本就压不动，无需压缩），带 CRC32 和 UTF-8 文件名标志
-
-超出原站的部分（原站没有的）：错误行内提示（坏文件不会静默消失）、非 `.ncm` 文件的提示、更完整的格式兜底、无「打赏/公众号」之类无关元素。
-
-## 未包含（按需求）
-
-原站的打赏弹层、公众号二维码、下载前的 cookie 拦截、访问日志上报等，全部去掉——只保留转换功能。原站客户端里还有 UC/KWM/XM/QMC/KGM/MGG 等其他平台格式的解码分支，本工具只做了 **NCM**（如需要可以照同样的套路扩展）。
-
-## 测试
-
-解密库可以在 Node 里直接跑：
-
-```js
-const fs = require('fs');
-const NCM = require('./ncm-decrypt.js');
-const r = await NCM.decryptFile('song.ncm', fs.readFileSync('song.ncm'));
-// r = { title, artist, album, ext: 'flac'|'mp3', mime, fileName, data: Uint8Array, cover }
+# Chrome / Web
+fvm flutter run -d chrome
+fvm flutter build web --release
 ```
 
-已验证：用 ffmpeg 生成的 FLAC/MP3 合成 NCM 样本，解出的音轨 MD5 与源文件一致；封面嵌入后 ffprobe 能识别为 attached picture；ZIP 可用 unzip 解开；原站 `decrypt.js` 与本实现对同一批样本输出一致。
+跑测试（核心解密与 JS 参考实现对拍）：
+
+```bash
+fvm flutter test
+```
+
+## 功能
+
+- 选择或拖入 `.ncm` 文件（支持多选），自动识别解出的是 **MP3** 还是 **FLAC**
+- 写回歌名 / 歌手 / 专辑（MP3 → ID3v2.3，FLAC → VORBIS_COMMENT），并从网易云 CDN 拉取封面写入
+  （MP3 → APIC，FLAC → PICTURE；拉取失败静默跳过）
+- 行内试听（macOS / Windows 走字节源，Web 走 blob URL）
+- 单个下载（原生 = 系统保存面板，Web = 浏览器下载）
+- 下载全部 / 打包成 ZIP（纯 Dart store-only ZIP 实现）
+- 坏文件 / 非 `.ncm` 文件有明确的错误提示
+
+界面是 macOS 风格的浅色设计：系统蓝强调色、hairline 分割线、圆角卡片，无多余装饰。
+
+## 结构
+
+```
+lib/
+  main.dart                 应用入口（MaterialApp + 主题）
+  ncm/                      纯 Dart 核心（无 Flutter 依赖，可单独测试）
+    aes128.dart             AES-128-ECB 解密（S-box 自带）
+    bytes.dart              字节工具（concat / u32 / base64 / UTF-16LE）
+    ncm.dart                NCM 容器解析（keybox / 元数据 / 音频 XOR）
+    tags.dart               ID3v2.3 与 FLAC 元数据块写回
+    zip.dart                store-only ZIP + CRC32
+    ncm_decrypt.dart        主入口 decryptFile() + 封面拉取
+  src/                      平台适配（条件导入）
+    platform.dart           io ↔ web：保存、读取、后台 Isolate、试听 URL
+    drop.dart               io ↔ web：原生拖放（desktop_drop）与 Web drag & drop
+    source.dart             输入源抽象
+  ui/
+    home_page.dart          主页面（单页：标题 / 投放卡片 / 结果列表 / 底部工具条）
+    controller.dart         转换队列（ChangeNotifier）
+    player.dart             试听播放器（audioplayers 封装）
+    theme.dart              设计 token（颜色 / 字体 / 圆角）
+test/
+  ncm_decrypt_test.dart     对拍测试：AES / FLAC / MP3 / ZIP / 兜底逻辑
+  fixtures.dart             内嵌的合成 NCM 样本 + 期望 MD5
+macos/  windows/  web/      平台脚手架（来自 Flutter 3.44.8 官方模板，做了少量定制）
+```
+
+## NCM 格式速查
+
+```
+0..8    "CTENFDAM" 魔数
+8..10   2 字节 unknown
++0      u32  key 长度 → key 密文(^0x64) → AES-128-ECB(密钥 "hzHRAmso5kInbaxW")
+        → 去掉前 17 字节 "neteasecloudmusic" 得 RC4 密钥 → KSA 洗牌 + 重排 得 256 字节 keybox
++0      u32  元数据长度 → (^0x63 → 去掉 22 字节 → base64 → AES-128-ECB(hex 2331346C6A6B5F215C5D2630553C2728)
+        → "dj:{json}" 或 "{json}"；可带 mainMusic 包装
++13     4B crc + 1B 版本 + 4B 封面长度 + 4B 保留，再跳过「封面长度」字节
+剩余    音频：第 i 字节 ^ keybox[i & 0xff]
+```
+
+## 平台细节
+
+- **macOS**：沙盒（App Sandbox）+ `network.client`（拉封面）+ `files.user-selected.read-write`（保存/导出）；
+  透明标题栏（`titlebarAppearsTransparent`），窗口最小 720×520；部署目标 12.0。
+  拖入的文件通过 desktop_drop 的安全书签在沙盒内读取。
+- **Windows**：窗口标题「NCM 解封台」，默认 960×720。
+- **Web**：`web/index.html` 与 `manifest.json` 已改成应用名；拖放用 `package:web` 原生 drag/drop
+  事件（不经 desktop_drop，避开其 dbus/dart:io 传递依赖）。

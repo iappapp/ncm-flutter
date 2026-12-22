@@ -1,0 +1,9 @@
+# This file configures the analyzer, which statically analyzes Dart code to
+# check for errors, warnings, and lints.
+
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # 项目风格：允许 print（少量调试输出）
+    avoid_print: false

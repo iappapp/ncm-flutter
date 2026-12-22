@@ -1,0 +1,29 @@
+name: ncm
+description: "Decrypt NetEase Cloud Music .ncm files into plain MP3 / FLAC, entirely on-device."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  file_selector: ^1.1.0
+  desktop_drop: ^0.8.4
+  audioplayers: ^6.8.0
+  http: ^1.6.0
+  # 直接依赖 cross_file（desktop_drop 也用它），保证 XFile 类型一致
+  cross_file: ^0.3.4+2
+  # 仅 web 平台的条件导入文件使用（拖放 / 下载）
+  web: ^1.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  crypto: ^3.0.6
+
+flutter:
+  uses-material-design: true

@@ -93,3 +93,12 @@ macos/  windows/  web/      平台脚手架（来自 Flutter 3.44.8 官方模板
 - **Windows**：窗口标题「NCM 解封台」，默认 960×720。
 - **Web**：`web/index.html` 与 `manifest.json` 已改成应用名；拖放用 `package:web` 原生 drag/drop
   事件（不经 desktop_drop，避开其 dbus/dart:io 传递依赖）。
+
+## 图标
+
+由用户提供的 1254×1254 红色圆角方图标（白底）生成，去掉白色背景后按各平台规范重建：
+
+- **macOS** `macos/Runner/Assets.xcassets/AppIcon.appiconset/`：16/32/64/128/256/512/1024 七张 PNG，
+  按 Apple 图标网格（824px 图形 + 100px 留白 + 柔和投影）缩放
+- **Windows** `windows/runner/resources/app_icon.ico`：16/24/32/48/64/128/256 多分辨率 ICO（满画布）
+- **Web** `web/favicon.png`（32）、`web/icons/Icon-192/512.png`、maskable 变体（留 10% 安全区）

@@ -11,17 +11,17 @@ import 'package:flutter/widgets.dart';
 
 /// 拖入/选择的文件。
 class DroppedFile {
-  const DroppedFile({required this.name, this.path, this._item});
+  const DroppedFile({required this.name, this.path, this.item});
 
   final String name;
   final String? path;
-  final DropItem? _item;
+  final DropItem? item;
 
   /// 读出内容（macOS 沙盒下会在安全作用域内读取）。
   Future<Uint8List> read() async {
-    final item = _item;
-    if (item != null) {
-      return _withBookmark(item, () => item.readAsBytes());
+    final it = item;
+    if (it != null) {
+      return _withBookmark(it, () => it.readAsBytes());
     }
     final p = path;
     if (p != null) return File(p).readAsBytes();

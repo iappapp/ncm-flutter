@@ -10,14 +10,14 @@ import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
 class DroppedFile {
-  const DroppedFile({required this.name, this.path, this._webFile});
+  const DroppedFile({required this.name, this.path, this.webFile});
 
   final String name;
   final String? path;
-  final web.File? _webFile;
+  final web.File? webFile;
 
   Future<Uint8List> read() async {
-    final f = _webFile;
+    final f = webFile;
     if (f == null) throw StateError('没有可读取的输入');
     final buf = await f.arrayBuffer().toDart;
     return buf.toDart.asUint8List();
@@ -96,7 +96,7 @@ class _AppDropTargetState extends State<AppDropTarget> {
       final files = <DroppedFile>[];
       for (var i = 0; i < list.length; i++) {
         final f = list.item(i);
-        if (f != null) files.add(DroppedFile(name: f.name, _webFile: f));
+        if (f != null) files.add(DroppedFile(name: f.name, webFile: f));
       }
       if (files.isNotEmpty) {
         widget.onFiles(files);

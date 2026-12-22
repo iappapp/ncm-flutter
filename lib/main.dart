@@ -34,6 +34,15 @@ class NcmApp extends StatelessWidget {
         ),
         visualDensity: VisualDensity.standard,
       ),
+      // CupertinoPageScaffold 没有 Material 祖先，Text 会退到 DefaultTextStyle.fallback()
+      // —— 黑字 + 黄色双下划线（Flutter 的“缺 Material 祖先”标记）。这里显式给
+      // 一份默认文字样式，彻底去掉下划线。
+      builder: (context, child) => DefaultTextStyle(
+        style: sf(size: 13, color: Palette.label).copyWith(
+          decoration: TextDecoration.none,
+        ),
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: const HomePage(),
     );
   }

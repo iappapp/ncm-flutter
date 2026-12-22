@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NCM 解封台 — 把 .ncm 变成能播的 MP3 / FLAC</title>
+<meta name="description" content="纯浏览器本地运行的网易云音乐 NCM 解密工具，NCM 转换 MP3 / FLAC，支持预览、下载、批量打包 ZIP。">
+<style>
+  :root {
+    --bg: #0d2a2b;
+    --bg-panel: #123638;
+    --bg-raised: #174143;
+    --line: rgba(244, 237, 225, .14);
+    --line-strong: rgba(244, 237, 225, .28);
+    --ink: #f4ede1;
+    --ink-muted: rgba(244, 237, 225, .60);
+    --ink-faint: rgba(244, 237, 225, .38);
+    --accent: #ffb454;
+    --accent-deep: #e8932a;
+    --accent-ink: #1c1304;
+    --ok: #8bd998;
+    --err: #ff8a7a;
+    --font-display: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+    --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background:
+      radial-gradient(1100px 500px at 85% -10%, rgba(255, 180, 84, .09), transparent 60%),
+      radial-gradient(900px 520px at -10% 100%, rgba(90, 180, 170, .10), transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.65;
+    min-height: 100vh;
+  }
+
+  .page {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 56px 24px 96px;
+  }
+
+  /* ---------- 头部 ---------- */
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    letter-spacing: .08em;
+    color: var(--ink-muted);
+    margin-bottom: 34px;
+  }
+  .brand-mark {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 50%, var(--accent) 0 22%, transparent 23%),
+      repeating-radial-gradient(circle at 50% 50%, rgba(244,237,225,.5) 0 1px, transparent 1px 3px),
+      #0a1f20;
+    border: 1px solid var(--line-strong);
+    flex: none;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(34px, 6vw, 56px);
+    line-height: 1.16;
+    letter-spacing: .01em;
+    margin: 0 0 18px;
+  }
+  h1 .accent { color: var(--accent); }
+
+  .lede {
+    max-width: 34em;
+    color: var(--ink-muted);
+    font-size: 17px;
+    margin: 0 0 40px;
+  }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  /* ---------- 投放区 ---------- */
+  .dropzone {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 30px 32px;
+    border: 1.5px dashed var(--line-strong);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0));
+    cursor: pointer;
+    transition: border-color .2s, background-color .2s, transform .2s;
+    user-select: none;
+  }
+  .dropzone:hover, .dropzone:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+  }
+  .dropzone.is-over {
+    border-color: var(--accent);
+    background: rgba(255, 180, 84, .08);
+    transform: scale(1.005);
+  }
+  .dropzone input[type="file"] { display: none; }
+
+  .disc {
+    width: 104px; height: 104px;
+    flex: none;
+    border-radius: 50%;
+    position: relative;
+    background:
+      radial-gradient(circle at 50% 50%, var(--bg) 0 13%, transparent 14%),
+      radial-gradient(circle at 50% 50%, rgba(255,180,84,.22) 0 30%, transparent 31%),
+      repeating-radial-gradient(circle at 50% 50%, rgba(244,237,225,.16) 0 1px, transparent 1px 6px),
+      conic-gradient(from 20deg, #16393b 0 25%, #1e4a4c 25% 50%, #16393b 50% 75%, #1e4a4c 75% 100%);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+  }
+  .dropzone:hover .disc { animation: spin 6s linear infinite; }
+
+  .dropzone-text { flex: 1; min-width: 0; }
+  .dropzone-text .title {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .dropzone-text .sub { color: var(--ink-muted); font-size: 14px; }
+  .dropzone-text .sub code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .note {
+    margin: 18px 2px 0;
+    font-size: 13px;
+    color: var(--ink-faint);
+  }
+
+  /* ---------- 操作栏 ---------- */
+  .toolbar {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 34px 0 14px;
+  }
+  .toolbar.is-visible { display: flex; }
+  .toolbar .count {
+    margin-right: auto;
+    color: var(--ink-muted);
+    font-size: 14px;
+  }
+  .toolbar .count b { color: var(--ink); font-family: var(--font-mono); font-weight: 500; }
+
+  button.btn {
+    appearance: none;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1;
+    padding: 10px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s, color .15s;
+  }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  button.btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  button.btn-primary:hover {
+    background: var(--accent-deep);
+    border-color: var(--accent-deep);
+    color: var(--accent-ink);
+  }
+
+  .zip-status {
+    width: 100%;
+    font-size: 13px;
+    color: var(--ink-muted);
+    min-height: 0;
+  }
+  .zip-status a { color: var(--accent); }
+
+  /* ---------- 结果列表 ---------- */
+  .results { list-style: none; margin: 0; padding: 0; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 4px;
+    border-top: 1px solid var(--line);
+    animation: rise .25s ease both;
+  }
+  .row:first-child { border-top: none; }
+
+  .row-disc {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    overflow: hidden;
+    position: relative;
+    flex: none;
+    background:
+      radial-gradient(circle at 50% 50%, var(--bg) 0 18%, transparent 19%),
+      repeating-radial-gradient(circle at 50% 50%, rgba(244,237,225,.18) 0 1px, transparent 1px 4px),
+      #16393b;
+    border: 1px solid var(--line-strong);
+  }
+  .row-disc img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    opacity: .92;
+  }
+  .row-disc.spinning { animation: spin 1.6s linear infinite; }
+
+  .row-info { min-width: 0; }
+  .row-title {
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-top: 1px;
+  }
+  .row-sub .artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 26em; }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+  .tag.ext { color: var(--accent); border-color: rgba(255, 180, 84, .45); }
+
+  .row-state { font-size: 13px; color: var(--ink-muted); }
+  .row-state.ok { color: var(--ok); }
+  .row-state.err { color: var(--err); }
+
+  .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .row audio {
+    height: 34px;
+    width: 210px;
+    max-width: 38vw;
+  }
+  .row a.dl {
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 9px 16px;
+    line-height: 1;
+    white-space: nowrap;
+    transition: border-color .15s, color .15s;
+  }
+  .row a.dl:hover { border-color: var(--accent); color: var(--accent); }
+  .row a.dl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .row button.remove {
+    appearance: none;
+    background: transparent;
+    border: none;
+    color: var(--ink-faint);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 8px;
+    border-radius: 50%;
+    transition: color .15s;
+  }
+  .row button.remove:hover { color: var(--err); }
+  .row button.remove:focus-visible { outline: 2px solid var(--accent); }
+
+  .row.is-error .row-disc { opacity: .45; }
+
+  /* ---------- 页脚 ---------- */
+  .footer {
+    margin-top: 72px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+  }
+  .footer code { font-family: var(--font-mono); }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dropzone:hover .disc, .row-disc.spinning { animation: none; }
+    .row { animation: none; }
+    .dropzone, button.btn, .row a.dl { transition: none; }
+  }
+
+  @media (max-width: 640px) {
+    .page { padding: 36px 18px 72px; }
+    .dropzone { flex-direction: column; text-align: center; gap: 18px; padding: 26px 20px; }
+    .row { grid-template-columns: 44px minmax(0, 1fr); }
+    .row-disc { width: 44px; height: 44px; }
+    .row-actions { grid-column: 1 / -1; flex-wrap: wrap; }
+    .row audio { width: 100%; max-width: none; flex: 1 1 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>NCM 解封台 · 本地运行</span>
+  </div>
+
+  <h1>把加密的 <span class="accent">.ncm</span><br>变回能播的歌</h1>
+  <p class="lede">
+    网易云音乐下载的 <code>.ncm</code> 文件其实是带封装加密的 MP3 或 FLAC。
+    这里在浏览器里把它们解开——<strong>文件不会离开这台电脑</strong>，
+    解密、写标签、打包都在本地完成。
+  </p>
+
+  <label class="dropzone" id="dropzone" tabindex="0" role="button"
+         aria-label="选择或拖入 NCM 文件开始转换">
+    <input id="fileInput" type="file" accept=".ncm" multiple>
+    <span class="disc" aria-hidden="true"></span>
+    <span class="dropzone-text">
+      <span class="title" style="display:block">选择文件，或把 .ncm 拖到这里</span>
+      <span class="sub" style="display:block">支持一次多选 · 自动识别解出的是 <code>MP3</code> 还是 <code>FLAC</code> · 自动写入歌名/歌手/专辑/封面</span>
+    </span>
+  </label>
+  <p class="note">所有转换都在浏览器内存里完成，不会上传到任何服务器。</p>
+
+  <div class="toolbar" id="toolbar">
+    <span class="count" aria-live="polite">
+      已解出 <b id="countDone">0</b> / <b id="countAll">0</b> 首
+    </span>
+    <button type="button" class="btn btn-primary" id="btnDownloadAll">下载全部</button>
+    <button type="button" class="btn" id="btnZip">打包成 ZIP</button>
+    <button type="button" class="btn" id="btnClear">全部清空</button>
+    <div class="zip-status" id="zipStatus"></div>
+  </div>
+
+  <ul class="results" id="results"></ul>
+
+  <div class="footer">
+    <span>纯前端实现，无需联网；音频格式与标签写回仅依赖本页脚本。</span>
+    <span><code>ncm-decrypt.js</code> + <code>index.html</code></span>
+  </div>
+
+</div>
+
+<script src="ncm-decrypt.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var dropzone = document.getElementById('dropzone');
+  var fileInput = document.getElementById('fileInput');
+  var resultsEl = document.getElementById('results');
+  var toolbar = document.getElementById('toolbar');
+  var countDone = document.getElementById('countDone');
+  var countAll = document.getElementById('countAll');
+  var zipStatus = document.getElementById('zipStatus');
+  var btnDownloadAll = document.getElementById('btnDownloadAll');
+  var btnZip = document.getElementById('btnZip');
+  var btnClear = document.getElementById('btnClear');
+
+  var items = [];        // {id, name, status, result, blobUrl, coverUrl, error, el}
+  var seq = 0;
+  var working = false;   // 顺序转换，避免内存同时暴涨
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function humanSize(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
+  function uniqueName(base, ext, used) {
+    var name = base + '.' + ext;
+    if (!used[name]) { used[name] = 1; return name; }
+    used[name] += 1;
+    return base + ' (' + used[name] + ').' + ext;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderRow(item) {
+    var li = document.createElement('li');
+    li.className = 'row' + (item.status === 'error' ? ' is-error' : '');
+    li.dataset.id = item.id;
+
+    var disc = document.createElement('span');
+    disc.className = 'row-disc' + (item.status === 'working' ? ' spinning' : '');
+    disc.setAttribute('aria-hidden', 'true');
+
+    var info = document.createElement('div');
+    info.className = 'row-info';
+    var title = document.createElement('div');
+    title.className = 'row-title';
+    var sub = document.createElement('div');
+    sub.className = 'row-sub';
+    info.appendChild(title);
+    info.appendChild(sub);
+
+    var actions = document.createElement('div');
+    actions.className = 'row-actions';
+
+    li.appendChild(disc);
+    li.appendChild(info);
+    li.appendChild(actions);
+    item.el = li;
+    item._title = title;
+    item._sub = sub;
+    item._disc = disc;
+    item._actions = actions;
+
+    updateRow(item);
+    resultsEl.appendChild(li);
+  }
+
+  function setText(el, text) { el.textContent = text; }
+
+  function updateRow(item) {
+    var title = item._title, sub = item._sub, disc = item._disc, actions = item._actions;
+
+    if (item.status === 'working' || item.status === 'queued') {
+      disc.className = 'row-disc' + (item.status === 'working' ? ' spinning' : '');
+      setText(title, item.name);
+      sub.innerHTML = '';
+      var t = document.createElement('span');
+      t.className = 'row-state';
+      t.textContent = item.status === 'working' ? '正在解密…' : '排队中…';
+      sub.appendChild(t);
+      actions.innerHTML = '';
+      return;
+    }
+
+    if (item.status === 'error') {
+      disc.className = 'row-disc';
+      setText(title, item.result ? item.result.title : item.name);
+      sub.innerHTML = '';
+      var e = document.createElement('span');
+      e.className = 'row-state err';
+      e.textContent = item.error || '转换失败';
+      sub.appendChild(e);
+      actions.innerHTML = '';
+      var rm = makeRemoveButton(item);
+      actions.appendChild(rm);
+      return;
+    }
+
+    // done
+    var r = item.result;
+    disc.className = 'row-disc';
+    disc.innerHTML = '';
+    if (item.coverUrl) {
+      var img = document.createElement('img');
+      img.src = item.coverUrl;
+      img.alt = '';
+      disc.appendChild(img);
+    }
+    setText(title, r.title || item.name);
+
+    sub.innerHTML = '';
+    if (r.artist) {
+      var a = document.createElement('span');
+      a.className = 'artist';
+      a.textContent = r.artist;
+      sub.appendChild(a);
+    }
+    if (r.album) {
+      var b = document.createElement('span');
+      b.className = 'artist';
+      b.textContent = '《' + r.album + '》';
+      sub.appendChild(b);
+    }
+    var tag = document.createElement('span');
+    tag.className = 'tag ext';
+    tag.textContent = r.ext;
+    sub.appendChild(tag);
+    var size = document.createElement('span');
+    size.className = 'tag';
+    size.textContent = humanSize(r.data.length);
+    sub.appendChild(size);
+
+    actions.innerHTML = '';
+
+    var audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'none';
+    audio.src = item.blobUrl;
+    audio.setAttribute('aria-label', '试听 ' + (r.title || item.name));
+    actions.appendChild(audio);
+
+    var dl = document.createElement('a');
+    dl.className = 'dl';
+    dl.href = item.blobUrl;
+    dl.download = item.result.fileName;
+    dl.textContent = '下载';
+    actions.appendChild(dl);
+
+    actions.appendChild(makeRemoveButton(item));
+  }
+
+  function makeRemoveButton(item) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'remove';
+    btn.title = '移除';
+    btn.setAttribute('aria-label', '移除 ' + item.name);
+    btn.textContent = '✕';
+    btn.addEventListener('click', function () { removeItem(item); });
+    return btn;
+  }
+
+  function refreshToolbar() {
+    var total = items.length;
+    var done = items.filter(function (i) { return i.status === 'done'; }).length;
+    countDone.textContent = done;
+    countAll.textContent = total;
+    toolbar.classList.toggle('is-visible', total > 0);
+    btnDownloadAll.disabled = done === 0;
+    btnZip.disabled = done === 0;
+  }
+
+  function removeItem(item) {
+    if (item.blobUrl) URL.revokeObjectURL(item.blobUrl);
+    if (item.coverUrl) URL.revokeObjectURL(item.coverUrl);
+    if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
+    items = items.filter(function (i) { return i !== item; });
+    refreshToolbar();
+  }
+
+  /* ---------- 转换流程 ---------- */
+  function handleFiles(fileList) {
+    var all = Array.prototype.slice.call(fileList || []);
+    var files = all.filter(function (f) { return /\.ncm$/i.test(f.name); });
+    if (!files.length) {
+      if (all.length) {
+        var item = {
+          id: 'f' + (++seq), name: all[0].name, file: null, status: 'error',
+          result: { title: all[0].name }, error: '只支持 .ncm 文件', blobUrl: null, coverUrl: null, el: null
+        };
+        items.push(item);
+        renderRow(item);
+        refreshToolbar();
+      }
+      return;
+    }
+
+    files.forEach(function (file) {
+      var item = {
+        id: 'f' + (++seq),
+        name: file.name,
+        file: file,
+        status: 'queued',
+        result: null,
+        blobUrl: null,
+        coverUrl: null,
+        error: null,
+        el: null
+      };
+      items.push(item);
+      renderRow(item);
+    });
+    refreshToolbar();
+    pump();
+  }
+
+  function pump() {
+    if (working) return;
+    var next = items.filter(function (i) { return i.status === 'queued'; })[0];
+    if (!next) return;
+    working = true;
+    processItem(next).then(function () {
+      working = false;
+      refreshToolbar();
+      pump();
+    });
+  }
+
+  function processItem(item) {
+    item.status = 'working';
+    updateRow(item);
+    return item.file.arrayBuffer()
+      .then(function (buf) {
+        return NCM.decryptFile(item.name, buf);
+      })
+      .then(function (res) {
+        item.result = res;
+        item.blobUrl = URL.createObjectURL(new Blob([res.data], { type: res.mime }));
+        if (res.cover && res.cover.data && res.cover.data.length) {
+          item.coverUrl = URL.createObjectURL(new Blob([res.cover.data], { type: res.cover.mime || 'image/jpeg' }));
+        }
+        item.status = 'done';
+        updateRow(item);
+      })
+      .catch(function (err) {
+        item.status = 'error';
+        item.error = friendlyError(err);
+        updateRow(item);
+      })
+      .then(function () {
+        item.file = null; // 释放原始 File 引用
+      });
+  }
+
+  function friendlyError(err) {
+    var msg = err && err.message ? err.message : String(err);
+    if (/CTENFDAM/.test(msg)) return '不是有效的 NCM 文件';
+    if (/过小|损坏/.test(msg)) return '文件不完整或已损坏';
+    if (/格式无法识别/.test(msg)) return '解出的音频格式无法识别';
+    return msg || '转换失败';
+  }
+
+  /* ---------- 批量操作 ---------- */
+  function triggerDownload(url, name) {
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  btnDownloadAll.addEventListener('click', function () {
+    var used = {};
+    items.forEach(function (item) {
+      if (item.status !== 'done') return;
+      var name = uniqueName(stripExt(item.result.fileName), item.result.ext, used);
+      triggerDownload(item.blobUrl, name);
+    });
+  });
+
+  function stripExt(name) { return name.replace(/\.[^.]+$/, ''); }
+
+  btnZip.addEventListener('click', function () {
+    var done = items.filter(function (i) { return i.status === 'done'; });
+    if (!done.length) return;
+
+    zipStatus.textContent = '正在打包 ' + done.length + ' 个文件…';
+    btnZip.disabled = true;
+    // 让状态文字先画出来
+    setTimeout(function () {
+      try {
+        var used = {};
+        var entries = done.map(function (item) {
+          return {
+            name: uniqueName(stripExt(item.result.fileName), item.result.ext, used),
+            data: item.result.data
+          };
+        });
+        var zip = NCM.buildZip(entries);
+        var url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+        zipStatus.innerHTML = '';
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'ncm-converted.zip';
+        a.textContent = '打包完成，点击下载 ncm-converted.zip（' + humanSize(zip.length) + '）';
+        a.style.color = 'var(--accent)';
+        zipStatus.appendChild(a);
+        a.click();
+        // 稍后释放
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      } catch (err) {
+        zipStatus.textContent = '打包失败：' + (err && err.message ? err.message : err);
+      }
+      btnZip.disabled = false;
+    }, 30);
+  });
+
+  btnClear.addEventListener('click', function () {
+    items.slice().forEach(function (item) {
+      if (item.blobUrl) URL.revokeObjectURL(item.blobUrl);
+      if (item.coverUrl) URL.revokeObjectURL(item.coverUrl);
+    });
+    items = [];
+    resultsEl.innerHTML = '';
+    zipStatus.textContent = '';
+    refreshToolbar();
+  });
+
+  /* ---------- 拖放 / 选择 ---------- */
+  fileInput.addEventListener('change', function () {
+    handleFiles(fileInput.files);
+    fileInput.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.add('is-over');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.remove('is-over');
+    });
+  });
+  dropzone.addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files) handleFiles(e.dataTransfer.files);
+  });
+  dropzone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+  // 点在 label 内任意处都交给原生 input 处理；键盘触发上面已处理
+  dropzone.addEventListener('click', function (e) {
+    if (e.target === fileInput) return;
+    // label 默认会触发 input，无需手动处理
+  });
+
+  // 防止整页拖入文件时浏览器直接打开文件
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+})();
+</script>
+</body>
+</html>

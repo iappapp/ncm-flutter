@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'ui/home_page.dart';
@@ -21,9 +21,9 @@ class NcmApp extends StatelessWidget {
       theme: ThemeData(
         brightness: Brightness.light,
         scaffoldBackgroundColor: const Color(0xFFF5F5F7),
-        fontFamily: defaultTargetPlatform == TargetPlatform.windows
-            ? 'Segoe UI'
-            : kSF,
+        fontFamily: kIsWeb
+            ? kWebFamily
+            : (defaultTargetPlatform == TargetPlatform.windows ? 'Segoe UI' : kSF),
         splashFactory: NoSplash.splashFactory,
         highlightColor: const Color(0x00000000),
         hoverColor: const Color(0x0A000000),

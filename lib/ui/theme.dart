@@ -3,7 +3,7 @@
 // 对应 macOS Sonoma/Sequoia 的设置类应用观感。
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 
 class Palette {
   Palette._();
@@ -40,8 +40,13 @@ const String kSF = '.SF Pro Text';
 const String kSFDisplay = '.SF Pro Display';
 const String kSFMono = 'SF Mono';
 
-/// macOS 用 SF Pro；其他平台用系统默认（Windows 的 Segoe UI 中文回退走 fontFamilyFallback）。
+/// Web 上 Canvaskit 没有系统字体，中文字形要等按需下载，首帧会闪 tofu（方框里带 X）。
+/// 因此 web 直接内置一份子集化 Noto Sans SC（GBK 范围），文字立刻可用。
+const String kWebFamily = 'NotoSansSC';
+
+/// web 用内置 Noto Sans SC；macOS 用 SF Pro；Windows 用 Segoe UI。
 String? get _systemFamily {
+  if (kIsWeb) return kWebFamily;
   switch (defaultTargetPlatform) {
     case TargetPlatform.macOS:
     case TargetPlatform.iOS:
@@ -51,6 +56,21 @@ String? get _systemFamily {
     default:
       return null;
   }
+}
+
+/// 回退字体栈：web 用内置 NotoSansSC 兜底；macOS 保持 PingFang（系统中文观感）。
+List<String> get _fallbackFamilies {
+  if (kIsWeb) {
+    return const [kWebFamily, 'sans-serif'];
+  }
+  return const [
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    'Segoe UI',
+    'Noto Sans CJK SC',
+    'sans-serif',
+  ];
 }
 
 TextStyle sf({
@@ -69,14 +89,7 @@ TextStyle sf({
     height: height,
     letterSpacing: letterSpacing,
     fontFamily: mono ? kSFMono : _systemFamily,
-    fontFamilyFallback: const [
-      'PingFang SC',
-      'Hiragino Sans GB',
-      'Microsoft YaHei',
-      'Segoe UI',
-      'Noto Sans CJK SC',
-      'sans-serif',
-    ],
+    fontFamilyFallback: _fallbackFamilies,
     fontStyle: fontStyle,
   );
 }

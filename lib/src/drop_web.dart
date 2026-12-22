@@ -3,7 +3,6 @@
 // 与 drop_io.dart 相同的接口：AppDropTarget(onEnter/onExit/onFiles)。
 
 import 'dart:js_interop';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';

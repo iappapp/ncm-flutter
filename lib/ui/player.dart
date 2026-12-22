@@ -4,7 +4,6 @@
 // - Web：用 blob URL 的 UrlSource 播放（BytesSource 在 web 上会转成 data URI，大文件很慢）。
 
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';

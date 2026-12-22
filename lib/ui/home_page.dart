@@ -755,7 +755,7 @@ class _Thumb extends StatelessWidget {
                 cover.data,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
-                errorBuilder: (_, __, ___) => _discArt(busy),
+                errorBuilder: (_, _, _) => _discArt(busy),
               )
             : _discArt(busy),
       ),

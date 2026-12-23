@@ -32,7 +32,7 @@ class NcmResult {
   final String artist;
   final String album;
 
-  /// 'mp3' / 'flac' / 'ogg' / 'wav'
+  /// 'mp3' / 'flac' / 'm4a' / 'ogg' / 'wav'
   final String ext;
   final String mime;
 

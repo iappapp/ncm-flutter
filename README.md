@@ -1,7 +1,7 @@
 # NCM 解封台
 
 网易云音乐 `.ncm` 加密文件的**纯本地**解密工具，Flutter 应用，支持 **macOS / Windows / Chrome Web**。
-解密核心用纯 Dart 重写（AES / keybox / ID3 / FLAC / ZIP 全部自带，无第三方加密依赖），
+解密核心用纯 Dart 重写（AES 用 pointycastle，其余 keybox / ID3 / FLAC / ZIP 自带），
 文件不会离开这台电脑。
 
 > 项目最初的纯 HTML/JS 版本（`index.html` + `ncm-decrypt.js`）保留在仓库根目录作为参考实现，
@@ -40,7 +40,7 @@ fvm flutter test
   （MP3 → APIC，FLAC → PICTURE；拉取失败静默跳过）
 - 行内试听（macOS / Windows 走字节源，Web 走 blob URL）
 - 单个下载（原生 = 系统保存面板，Web = 浏览器下载）
-- 下载全部 / 打包成 ZIP（纯 Dart store-only ZIP 实现）
+- 下载全部 / 打包成 ZIP（deflate 压缩，基于 archive，三端一致）
 - 坏文件 / 非 `.ncm` 文件有明确的错误提示
 
 界面是 macOS 风格的浅色设计：系统蓝强调色、hairline 分割线、圆角卡片，无多余装饰。
@@ -51,11 +51,11 @@ fvm flutter test
 lib/
   main.dart                 应用入口（MaterialApp + 主题）
   ncm/                      纯 Dart 核心（无 Flutter 依赖，可单独测试）
-    aes128.dart             AES-128-ECB 解密（S-box 自带）
+    aes128.dart             AES-128-ECB 解密（基于 pointycastle）
     bytes.dart              字节工具（concat / u32 / base64 / UTF-16LE）
     ncm.dart                NCM 容器解析（keybox / 元数据 / 音频 XOR）
     tags.dart               ID3v2.3 与 FLAC 元数据块写回
-    zip.dart                store-only ZIP + CRC32
+    zip.dart                deflate ZIP + CRC32（基于 archive）
     ncm_decrypt.dart        主入口 decryptFile() + 封面拉取
   src/                      平台适配（条件导入）
     platform.dart           io ↔ web：保存、读取、后台 Isolate、试听 URL

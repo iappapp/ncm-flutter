@@ -6,6 +6,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ncm/ncm/ncm_decrypt.dart';
@@ -120,7 +121,7 @@ void main() {
   });
 
   group('ZIP', () {
-    test('store-only ZIP 结构正确，CRC32 与 JS 参考一致', () {
+    test('deflate ZIP 结构正确，CRC32 与 JS 参考一致', () {
       final data = Uint8List.fromList([1, 2, 3, 4]);
       expect(crc32(data), 0xb63cfbcd);
       final zip = buildZip([
@@ -135,6 +136,52 @@ void main() {
       // 条目数 = 2（offset 10 的 EOCD 记录）
       final entryCount = tail[10] | (tail[11] << 8);
       expect(entryCount, 2);
+    });
+
+    test('deflate 压缩可被标准解码器解开，压缩方式为 deflate（8）', () {
+      final compressible = Uint8List.fromList(
+        List.generate(50000, (i) => 65 + (i % 26)),
+      );
+      final audioLike = Uint8List.fromList(
+        List.generate(4096, (i) => (i * 37 + 11) & 0xff),
+      );
+      final zip = buildZip([
+        ZipEntry('lyrics.txt', compressible),
+        ZipEntry('中文 歌名.flac', audioLike),
+      ]);
+      // 本地头压缩方式字段（offset 8，2 字节小端）
+      expect(zip[8] | (zip[9] << 8), 8);
+      final archive = ZipDecoder().decodeBytes(zip, verify: true);
+      expect(archive.length, 2);
+      final text = archive.findFile('lyrics.txt')!;
+      final flac = archive.findFile('中文 歌名.flac')!;
+      expect(text.compression, CompressionType.deflate);
+      expect(text.content, compressible);
+      expect(flac.content, audioLike);
+      // 可压缩数据确实变小了
+      final rawLocal = ByteData.sublistView(zip);
+      final compressedSize = rawLocal.getUint32(18, Endian.little);
+      expect(compressedSize, lessThan(compressible.length));
+    });
+  });
+
+  group('格式识别', () {
+    test('嗅探 MP3 / FLAC / OGG / WAV / M4A', () {
+      expect(sniffFormat(Uint8List.fromList([0x66, 0x4c, 0x61, 0x43])), 'flac');
+      expect(sniffFormat(Uint8List.fromList([0x4f, 0x67, 0x67, 0x53])), 'ogg');
+      expect(sniffFormat(Uint8List.fromList([0x52, 0x49, 0x46, 0x46])), 'wav');
+      expect(sniffFormat(Uint8List.fromList([0xff, 0xfb, 0x90, 0x64])), 'mp3');
+      // ID3 里包着 FLAC
+      final id3Flac = Uint8List.fromList([
+        0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0,
+        0x66, 0x4c, 0x61, 0x43,
+      ]);
+      expect(sniffFormat(id3Flac), 'flac');
+      // ISO BMFF：4 字节长度 + 'ftyp'
+      final m4a = Uint8List.fromList([
+        0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20,
+      ]);
+      expect(sniffFormat(m4a), 'm4a');
     });
   });
 

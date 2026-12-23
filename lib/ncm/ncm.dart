@@ -74,6 +74,14 @@ String sniffFormat(Uint8List audio) {
   if (startsWithBytes(audio, 'fLaC')) return 'flac';
   if (startsWithBytes(audio, 'OggS')) return 'ogg';
   if (startsWithBytes(audio, 'RIFF')) return 'wav';
+  // ISO BMFF（M4A / MP4）：第 4..8 字节是 ftyp box
+  if (audio.length >= 8 &&
+      audio[4] == 0x66 &&
+      audio[5] == 0x74 &&
+      audio[6] == 0x79 &&
+      audio[7] == 0x70) {
+    return 'm4a';
+  }
   if (startsWithBytes(audio, 'ID3')) {
     // 有些 FLAC 前面挂了一个 ID3v2 标签，跳过它再看真实魔数
     final inner = stripId3v2(audio);
@@ -217,7 +225,9 @@ NcmDecoded decryptNcm(Uint8List buf, String filename) {
   var ext = sniffFormat(audio);
   if (ext.isEmpty) {
     final fmt = meta['format'];
-    if (fmt is String && kMimeByExt.containsKey(fmt)) ext = fmt;
+    if (fmt is String && kMimeByExt.containsKey(fmt.toLowerCase())) {
+      ext = fmt.toLowerCase();
+    }
   }
   if (ext.isEmpty) {
     throw const FormatException('解出的音频格式无法识别');

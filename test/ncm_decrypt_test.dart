@@ -46,9 +46,18 @@ void main() {
       // 输出仍是合法 FLAC
       expect(ascii.decode(r.data.sublist(0, 4)), 'fLaC');
       // 包含写入的 TITLE
-      expect(utf8.decode(r.data, allowMalformed: true).contains('TITLE=测试歌曲'), isTrue);
-      expect(utf8.decode(r.data, allowMalformed: true).contains('ARTIST=测试歌手'), isTrue);
-      expect(utf8.decode(r.data, allowMalformed: true).contains('ALBUM=测试专辑'), isTrue);
+      expect(
+        utf8.decode(r.data, allowMalformed: true).contains('TITLE=测试歌曲'),
+        isTrue,
+      );
+      expect(
+        utf8.decode(r.data, allowMalformed: true).contains('ARTIST=测试歌手'),
+        isTrue,
+      );
+      expect(
+        utf8.decode(r.data, allowMalformed: true).contains('ALBUM=测试专辑'),
+        isTrue,
+      );
     });
 
     test('写入 PICTURE 块（封面）', () {
@@ -173,13 +182,36 @@ void main() {
       expect(sniffFormat(Uint8List.fromList([0xff, 0xfb, 0x90, 0x64])), 'mp3');
       // ID3 里包着 FLAC
       final id3Flac = Uint8List.fromList([
-        0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0,
-        0x66, 0x4c, 0x61, 0x43,
+        0x49,
+        0x44,
+        0x33,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0x66,
+        0x4c,
+        0x61,
+        0x43,
       ]);
       expect(sniffFormat(id3Flac), 'flac');
       // ISO BMFF：4 字节长度 + 'ftyp'
       final m4a = Uint8List.fromList([
-        0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20,
+        0,
+        0,
+        0,
+        0x20,
+        0x66,
+        0x74,
+        0x79,
+        0x70,
+        0x4d,
+        0x34,
+        0x41,
+        0x20,
       ]);
       expect(sniffFormat(m4a), 'm4a');
     });

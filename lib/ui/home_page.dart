@@ -92,10 +92,7 @@ class _HomePageState extends State<HomePage> {
     }
     for (final f in accepted) {
       // XFile.readAsBytes 在桌面读磁盘、在 web 读 blob，统一走这一条路
-      _controller.enqueue(PickedSource(
-        name: f.name,
-        reader: f.readAsBytes,
-      ));
+      _controller.enqueue(PickedSource(name: f.name, reader: f.readAsBytes));
     }
   }
 
@@ -110,12 +107,13 @@ class _HomePageState extends State<HomePage> {
     final ignored = files.length - accepted.length;
     for (final f in accepted) {
       // 拖放文件带延迟读取器（macOS 沙盒下在安全书签内读取）
-      _controller.enqueue(PickedSource(
-        name: f.name,
-        reader: f.read,
-      ));
+      _controller.enqueue(PickedSource(name: f.name, reader: f.read));
     }
-    _showNotice(ignored > 0 ? '已添加 ${accepted.length} 个文件，忽略 $ignored 个非 .ncm 文件' : '已添加 ${accepted.length} 个文件');
+    _showNotice(
+      ignored > 0
+          ? '已添加 ${accepted.length} 个文件，忽略 $ignored 个非 .ncm 文件'
+          : '已添加 ${accepted.length} 个文件',
+    );
   }
 
   /* ---------------- 导出 ---------------- */
@@ -236,9 +234,7 @@ class _HomePageState extends State<HomePage> {
                       return ListView(
                         padding: EdgeInsets.zero,
                         children: [
-                          _Header(
-                            onPick: _pickFiles,
-                          ),
+                          _Header(onPick: _pickFiles),
                           Padding(
                             padding: EdgeInsets.symmetric(
                               horizontal: _hPad(context),
@@ -316,21 +312,25 @@ class _HomePageState extends State<HomePage> {
     final rows = <Widget>[];
     for (var i = 0; i < jobs.length; i++) {
       final j = jobs[i];
-      rows.add(_JobRow(
-        key: ValueKey(j.id),
-        job: j,
-        onPlay: () => _togglePlay(j),
-        onDownload: () => _downloadJob(j),
-        onRemove: () {
-          if (j.isPlaying) _player.stop();
-          _controller.removeJob(j);
-        },
-      ));
+      rows.add(
+        _JobRow(
+          key: ValueKey(j.id),
+          job: j,
+          onPlay: () => _togglePlay(j),
+          onDownload: () => _downloadJob(j),
+          onRemove: () {
+            if (j.isPlaying) _player.stop();
+            _controller.removeJob(j);
+          },
+        ),
+      );
       if (i != jobs.length - 1) {
-        rows.add(const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: _Hairline(),
-        ));
+        rows.add(
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: _Hairline(),
+          ),
+        );
       }
     }
     return ClipRRect(
@@ -400,11 +400,7 @@ class _Header extends StatelessWidget {
             child: Text(
               '网易云音乐下载的 .ncm 文件其实是带封装加密的 MP3 或 FLAC。'
               '这里在浏览器/本机把它们解开——文件不会离开这台电脑。',
-              style: sf(
-                size: 15,
-                height: 1.5,
-                color: Palette.secondaryLabel,
-              ),
+              style: sf(size: 15, height: 1.5, color: Palette.secondaryLabel),
             ),
           ),
           const SizedBox(height: 26),
@@ -480,9 +476,7 @@ class _DropCardState extends State<_DropCard> {
             vertical: narrow ? 18 : 20,
           ),
           decoration: BoxDecoration(
-            color: _hover
-                ? const Color(0xFFF0F6FF)
-                : Palette.cardBg,
+            color: _hover ? const Color(0xFFF0F6FF) : Palette.cardBg,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: _hover ? Palette.accent : Palette.hairlineStrong,
@@ -650,7 +644,11 @@ class _EmptyState extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           '还没有文件',
-          style: sf(size: 14, weight: FontWeight.w500, color: Palette.secondaryLabel),
+          style: sf(
+            size: 14,
+            weight: FontWeight.w500,
+            color: Palette.secondaryLabel,
+          ),
         ),
         const SizedBox(height: 4),
         Text(
@@ -700,13 +698,8 @@ class _JobRowState extends State<_JobRow> {
           children: [
             _Thumb(job: job),
             const SizedBox(width: 14),
-            Expanded(
-              child: _RowInfo(job: job),
-            ),
-            if (narrow)
-              const SizedBox(width: 8)
-            else
-              const SizedBox(width: 16),
+            Expanded(child: _RowInfo(job: job)),
+            if (narrow) const SizedBox(width: 8) else const SizedBox(width: 16),
             _RowActions(
               job: job,
               narrow: narrow,
@@ -728,7 +721,8 @@ class _Thumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cover = job.result?.cover;
-    final busy = job.status == JobStatus.working || job.status == JobStatus.queued;
+    final busy =
+        job.status == JobStatus.working || job.status == JobStatus.queued;
     final failed = job.status == JobStatus.error;
     if (failed) {
       return Container(
@@ -938,11 +932,7 @@ class _RowActions extends StatelessWidget {
           onTap: onDownload,
         ),
         const SizedBox(width: 2),
-        _IconBtn(
-          icon: CupertinoIcons.xmark,
-          tooltip: '移除',
-          onTap: onRemove,
-        ),
+        _IconBtn(icon: CupertinoIcons.xmark, tooltip: '移除', onTap: onRemove),
       ],
     );
   }
@@ -997,10 +987,7 @@ class _IconBtnState extends State<_IconBtn> {
             duration: const Duration(milliseconds: 100),
             width: 30,
             height: 30,
-            decoration: BoxDecoration(
-              color: bg,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
             child: Icon(widget.icon, size: widget.tinted ? 14 : 16, color: fg),
           ),
         ),
@@ -1034,9 +1021,7 @@ class _BottomBar extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: Color(0xF2F5F5F7),
-        border: Border(
-          top: BorderSide(color: Palette.hairline, width: 0.5),
-        ),
+        border: Border(top: BorderSide(color: Palette.hairline, width: 0.5)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
       child: SafeArea(
@@ -1067,11 +1052,7 @@ class _BottomBar extends StatelessWidget {
               onTap: onZip,
             ),
             const SizedBox(width: 8),
-            _PillButton(
-              label: '清空',
-              destructive: true,
-              onTap: onClear,
-            ),
+            _PillButton(label: '清空', destructive: true, onTap: onClear),
           ],
         ),
       ),
@@ -1113,10 +1094,7 @@ class _DropOverlay extends StatelessWidget {
                     color: Palette.accent,
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    '松手开始解密',
-                    style: sf(size: 16, weight: FontWeight.w600),
-                  ),
+                  Text('松手开始解密', style: sf(size: 16, weight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text(
                     '支持 .ncm 文件，可一次拖入多个',

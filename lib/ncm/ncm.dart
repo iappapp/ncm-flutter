@@ -17,7 +17,9 @@ import 'aes128.dart';
 import 'bytes.dart';
 
 /// 原站 decrypt.js 中写死的两把 AES 密钥。
-final Uint8List _keyCipher = hexBytes('687a4852416d736f356b496e62617857'); // "hzHRAmso5kInbaxW"
+final Uint8List _keyCipher = hexBytes(
+  '687a4852416d736f356b496e62617857',
+); // "hzHRAmso5kInbaxW"
 final Uint8List _metaCipher = hexBytes('2331346C6A6B5F215C5D2630553C2728');
 
 const Map<String, String> kMimeByExt = {
@@ -58,7 +60,8 @@ Uint8List stripId3v2(Uint8List u8) {
       u8[1] == 0x44 &&
       u8[2] == 0x33 &&
       u8[3] < 0xff) {
-    final size = ((u8[6] & 0x7f) << 21) |
+    final size =
+        ((u8[6] & 0x7f) << 21) |
         ((u8[7] & 0x7f) << 14) |
         ((u8[8] & 0x7f) << 7) |
         (u8[9] & 0x7f);
@@ -85,7 +88,8 @@ String sniffFormat(Uint8List audio) {
   if (startsWithBytes(audio, 'ID3')) {
     // 有些 FLAC 前面挂了一个 ID3v2 标签，跳过它再看真实魔数
     final inner = stripId3v2(audio);
-    if (!identical(inner, audio) && startsWithBytes(inner, 'fLaC')) return 'flac';
+    if (!identical(inner, audio) && startsWithBytes(inner, 'fLaC'))
+      return 'flac';
     return 'mp3';
   }
   if (audio.length > 1 && audio[0] == 0xff && (audio[1] & 0xe0) == 0xe0) {
@@ -246,7 +250,9 @@ NcmDecoded decryptNcm(Uint8List buf, String filename) {
   var artist = _joinArtists(meta['artist']);
   if (title.isEmpty && dash > 0) title = outBase.substring(dash + 1).trim();
   if (title.isEmpty) title = outBase;
-  if (artist.isEmpty && dash > 0 && outBase.substring(0, dash).trim().isNotEmpty) {
+  if (artist.isEmpty &&
+      dash > 0 &&
+      outBase.substring(0, dash).trim().isNotEmpty) {
     artist = outBase.substring(0, dash).trim();
   }
 

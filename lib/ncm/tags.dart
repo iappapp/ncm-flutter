@@ -33,12 +33,14 @@ Uint8List writeId3v23(Uint8List audio, NcmTrackInfo info, CoverImage? cover) {
       Uint8List.fromList([1, 0xff, 0xfe]),
       utf16le(text),
     ]);
-    frames.add(concatBytes([
-      asciiBytes(id),
-      u32be(payload.length),
-      Uint8List.fromList([0, 0]),
-      payload,
-    ]));
+    frames.add(
+      concatBytes([
+        asciiBytes(id),
+        u32be(payload.length),
+        Uint8List.fromList([0, 0]),
+        payload,
+      ]),
+    );
   }
 
   textFrame('TIT2', info.title);
@@ -55,12 +57,14 @@ Uint8List writeId3v23(Uint8List audio, NcmTrackInfo info, CoverImage? cover) {
       Uint8List.fromList([0]), // 空描述
       cover.data,
     ]);
-    frames.add(concatBytes([
-      asciiBytes('APIC'),
-      u32be(payload.length),
-      Uint8List.fromList([0, 0]),
-      payload,
-    ]));
+    frames.add(
+      concatBytes([
+        asciiBytes('APIC'),
+        u32be(payload.length),
+        Uint8List.fromList([0, 0]),
+        payload,
+      ]),
+    );
   }
 
   final framesBytes = concatBytes(frames);
@@ -95,7 +99,9 @@ _FlacLayout? _parseFlacBlocks(Uint8List flac) {
     final type = hdr & 0x7f;
     final len = readU24be(flac, p + 1);
     if (p + 4 + len > flac.length) return null; // 结构损坏
-    blocks.add(_FlacBlock(type, Uint8List.sublistView(flac, p + 4, p + 4 + len)));
+    blocks.add(
+      _FlacBlock(type, Uint8List.sublistView(flac, p + 4, p + 4 + len)),
+    );
     p += 4 + len;
     if ((hdr & 0x80) != 0) break; // last-block
   }
@@ -124,7 +130,9 @@ _VorbisComment _parseVorbisComment(Uint8List data) {
     final l = readU32le(data, o);
     o += 4;
     if (o + l > data.length) break;
-    comments.add(utf8.decode(Uint8List.sublistView(data, o, o + l), allowMalformed: true));
+    comments.add(
+      utf8.decode(Uint8List.sublistView(data, o, o + l), allowMalformed: true),
+    );
     o += l;
   }
   return _VorbisComment(vendor, comments);
@@ -146,7 +154,9 @@ Uint8List _buildVorbisComment(String vendor, List<String> comments) {
 }
 
 Uint8List _buildPictureBlock(CoverImage cover) {
-  final mime = Uint8List.fromList(utf8.encode(cover.mime.isEmpty ? 'image/jpeg' : cover.mime));
+  final mime = Uint8List.fromList(
+    utf8.encode(cover.mime.isEmpty ? 'image/jpeg' : cover.mime),
+  );
   return concatBytes([
     u32be(3), // 图片类型：封面（正面）
     u32be(mime.length),

@@ -76,7 +76,8 @@ class _AppDropTargetState extends State<AppDropTarget> {
       // 指针离开窗口（坐标出界）才算真正离开；子元素间移动不算
       final x = e.clientX;
       final y = e.clientY;
-      final out = x <= 0 ||
+      final out =
+          x <= 0 ||
           y <= 0 ||
           x >= web.window.innerWidth ||
           y >= web.window.innerHeight;
@@ -114,9 +115,11 @@ class _AppDropTargetState extends State<AppDropTarget> {
   void dispose() {
     if (_attached) {
       final t = web.window;
-      if (_onDragEnter != null) t.removeEventListener('dragenter', _onDragEnter);
+      if (_onDragEnter != null)
+        t.removeEventListener('dragenter', _onDragEnter);
       if (_onDragOver != null) t.removeEventListener('dragover', _onDragOver);
-      if (_onDragLeave != null) t.removeEventListener('dragleave', _onDragLeave);
+      if (_onDragLeave != null)
+        t.removeEventListener('dragleave', _onDragLeave);
       if (_onDrop != null) t.removeEventListener('drop', _onDrop);
     }
     super.dispose();

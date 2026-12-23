@@ -65,14 +65,18 @@ Future<CoverImage?> fetchCoverUrl(String url, {http.Client? client}) async {
   try {
     final u = url.replaceFirst(RegExp(r'^http://'), 'https://');
     final full = u.contains('?') ? u : '$u?param=500y500';
-    final resp = await c.get(Uri.parse(full)).timeout(const Duration(seconds: 5));
+    final resp = await c
+        .get(Uri.parse(full))
+        .timeout(const Duration(seconds: 5));
     if (resp.statusCode < 200 || resp.statusCode >= 300) return null;
     final bytes = resp.bodyBytes;
     if (bytes.length < 16) return null;
     final headerMime = resp.headers['content-type'] ?? '';
     final mime = headerMime.isNotEmpty
         ? headerMime.split(';').first.trim()
-        : (sniffImageMime(bytes).isNotEmpty ? sniffImageMime(bytes) : 'image/jpeg');
+        : (sniffImageMime(bytes).isNotEmpty
+              ? sniffImageMime(bytes)
+              : 'image/jpeg');
     return CoverImage(data: bytes, mime: mime);
   } catch (_) {
     return null;

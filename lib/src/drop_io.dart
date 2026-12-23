@@ -34,16 +34,18 @@ Future<T> _withBookmark<T>(DropItem item, Future<T> Function() action) async {
   if (Platform.isMacOS && bookmark != null && bookmark.isNotEmpty) {
     var started = false;
     try {
-      started = await DesktopDrop.instance
-          .startAccessingSecurityScopedResource(bookmark: bookmark);
+      started = await DesktopDrop.instance.startAccessingSecurityScopedResource(
+        bookmark: bookmark,
+      );
     } catch (_) {}
     try {
       return await action();
     } finally {
       if (started) {
         try {
-          await DesktopDrop.instance
-              .stopAccessingSecurityScopedResource(bookmark: bookmark);
+          await DesktopDrop.instance.stopAccessingSecurityScopedResource(
+            bookmark: bookmark,
+          );
         } catch (_) {}
       }
     }

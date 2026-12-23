@@ -46,32 +46,29 @@ bool startsWithBytes(Uint8List u8, String prefix) {
 }
 
 Uint8List u32be(int n) => Uint8List.fromList([
-      (n >> 24) & 0xff,
-      (n >> 16) & 0xff,
-      (n >> 8) & 0xff,
-      n & 0xff,
-    ]);
+  (n >> 24) & 0xff,
+  (n >> 16) & 0xff,
+  (n >> 8) & 0xff,
+  n & 0xff,
+]);
 
 Uint8List u32le(int n) => Uint8List.fromList([
-      n & 0xff,
-      (n >> 8) & 0xff,
-      (n >> 16) & 0xff,
-      (n >> 24) & 0xff,
-    ]);
+  n & 0xff,
+  (n >> 8) & 0xff,
+  (n >> 16) & 0xff,
+  (n >> 24) & 0xff,
+]);
 
-Uint8List u24be(int n) => Uint8List.fromList([
-      (n >> 16) & 0xff,
-      (n >> 8) & 0xff,
-      n & 0xff,
-    ]);
+Uint8List u24be(int n) =>
+    Uint8List.fromList([(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff]);
 
 /// ID3v2 的 syncsafe 32 位整数（7 位一组）。
 Uint8List syncsafe(int n) => Uint8List.fromList([
-      (n >> 21) & 0x7f,
-      (n >> 14) & 0x7f,
-      (n >> 7) & 0x7f,
-      n & 0x7f,
-    ]);
+  (n >> 21) & 0x7f,
+  (n >> 14) & 0x7f,
+  (n >> 7) & 0x7f,
+  n & 0x7f,
+]);
 
 int readU32le(Uint8List b, int offset) =>
     b[offset] |

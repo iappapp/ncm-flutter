@@ -168,7 +168,7 @@ class _HomePageState extends State<HomePage> {
         final r = j.result!;
         entries.add(ZipEntry(_uniqueName(r.fileName, used), r.data));
       }
-      final zip = await runInBackground(() => buildZip(entries));
+      final zip = await _buildZipInBackground(entries);
       await saveBytes(
         suggestedName: 'ncm-converted.zip',
         bytes: zip,
@@ -1080,6 +1080,14 @@ class _BottomBar extends StatelessWidget {
 }
 
 /* ============================ 拖放遮罩 ============================ */
+
+/// 在后台 Isolate 里打包 ZIP。
+///
+/// 闭包不能捕获 `this`（State 里的 Timer 等不可跨 Isolate 发送），
+/// 放在顶层避免与 _HomePageState 的闭包上下文共享。
+Future<Uint8List> _buildZipInBackground(List<ZipEntry> entries) {
+  return runInBackground(() => buildZip(entries));
+}
 
 class _DropOverlay extends StatelessWidget {
   @override
